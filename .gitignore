@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Training outputs and checkpoints
+checkpoints/
+outputs/
+runs/
+wandb/
+*.safetensors
+*.ckpt
+
+# Temporary files and caches
+.cache/
+cache/
+*.log
+.ipynb_checkpoints/
+
+# Restricted data
+secret_test_questions*.jsonl
+raw_corpus/
