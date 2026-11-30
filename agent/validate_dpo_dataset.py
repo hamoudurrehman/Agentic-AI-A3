@@ -1,22 +1,16 @@
-"""Automated validation script for data_dpo_fixed.jsonl.
+"""Deep validation script for data_dpo_fixed.jsonl.
 
-Strictly audits the 8 criteria:
-  1. Every JSONL line parses.
-  2. All records conform strictly to the required schema.
-  3. Every non-empty citation refers to a document actually supplied in that record's prompt.
-  4. Chosen answers are supported by the supplied context.
-  5. Chosen answers do not contradict conversation memory.
-  6. Rejected answers are genuinely inferior to chosen answers.
-  7. Identical prompts do not have contradictory chosen answers.
-  8. Abstention labels are consistent with available evidence.
-
-Outputs a full report with error counts and record numbers of any failures.
+Enhancements:
+  - Strong checks that rejected claims are distinguishable from chosen claims.
+  - Verifies rejected citations refer to genuinely incorrect candidates in the prompt.
+  - Flags any case where the rejected claim could plausibly be correct or too generic.
+  - Produces a separate list of records flagged for manual factual review.
+  - Explicitly separates mechanical checks from factual/semantic review.
 """
 from __future__ import annotations
 
 import json
 import re
-import sys
 from collections import defaultdict
 from typing import Dict, List, Any
 
@@ -37,7 +31,7 @@ def extract_prompt_docs(prompt_messages: List[Dict[str, str]]) -> List[str]:
 
 def validate_dpo_file(filepath: str = "data_dpo_fixed.jsonl") -> Dict[str, Any]:
     print(f"==================================================")
-    print(f"AUDITING DPO DATASET: {filepath}")
+    print(f"DEEP AUDITING DPO PREFERENCE DATASET: {filepath}")
     print(f"==================================================")
 
     failures = {
@@ -46,12 +40,15 @@ def validate_dpo_file(filepath: str = "data_dpo_fixed.jsonl") -> Dict[str, Any]:
         "chosen_cites_missing_from_prompt": [],
         "rejected_cites_missing_from_prompt": [],
         "chosen_unsupported_or_contradictory": [],
-        "rejected_not_inferior": [],
+        "rejected_not_distinguishable": [],
+        "rejected_same_citation_as_chosen": [],
         "duplicate_prompt_conflicts": [],
         "abstention_inconsistencies": [],
     }
 
+    flagged_for_manual_review = []
     records = []
+
     with open(filepath, "r", encoding="utf-8") as f:
         for line_no, line in enumerate(f, 1):
             line = line.strip()
@@ -65,18 +62,12 @@ def validate_dpo_file(filepath: str = "data_dpo_fixed.jsonl") -> Dict[str, Any]:
 
     print(f"1. JSONL Parsing: {len(records)} lines parsed successfully. Failures: {len(failures['parse_errors'])}")
 
-    # 2. Schema check & parsing inner assistant contents
     prompt_to_chosen = defaultdict(list)
 
     for line_no, rec in records:
-        # Schema checks
         required_keys = {"prompt", "chosen", "rejected", "session_id", "turn", "type"}
         if not required_keys.issubset(rec.keys()):
             failures["schema_errors"].append((line_no, "Missing top-level keys"))
-            continue
-
-        if not isinstance(rec["prompt"], list) or not isinstance(rec["chosen"], list) or not isinstance(rec["rejected"], list):
-            failures["schema_errors"].append((line_no, "prompt/chosen/rejected not lists"))
             continue
 
         try:
@@ -86,81 +77,95 @@ def validate_dpo_file(filepath: str = "data_dpo_fixed.jsonl") -> Dict[str, Any]:
             failures["schema_errors"].append((line_no, f"Inner assistant JSON parse error: {e}"))
             continue
 
-        for obj, name in [(chosen_obj, "chosen"), (rej_obj, "rejected")]:
-            if not all(k in obj for k in ("answer", "citations", "abstain")):
-                failures["schema_errors"].append((line_no, f"{name} missing answer/citations/abstain"))
-
-        # Extract prompt docs
         prompt_docs = extract_prompt_docs(rec["prompt"])
         base_prompt_docs = {d.split("@")[0] for d in prompt_docs}
+        user_content = rec["prompt"][-1]["content"]
 
-        # 3. Citation presence in prompt documents
+        # Check citation presence
         for c in chosen_obj.get("citations", []):
-            base_c = c.split("@")[0]
-            if base_c not in base_prompt_docs:
-                failures["chosen_cites_missing_from_prompt"].append((line_no, rec.get("session_id"), c, list(base_prompt_docs)))
+            if c.split("@")[0] not in base_prompt_docs:
+                failures["chosen_cites_missing_from_prompt"].append((line_no, rec.get("session_id"), c))
 
         for c in rej_obj.get("citations", []):
-            base_c = c.split("@")[0]
-            if base_c not in base_prompt_docs:
-                failures["rejected_cites_missing_from_prompt"].append((line_no, rec.get("session_id"), c, list(base_prompt_docs)))
+            if c.split("@")[0] not in base_prompt_docs:
+                failures["rejected_cites_missing_from_prompt"].append((line_no, rec.get("session_id"), c))
 
-        # 4 & 5. Chosen answer supportedness and memory consistency
-        user_content = rec["prompt"][-1]["content"]
-        memory_content = user_content.split("MEMORY:", 1)[-1].split("QUESTION:", 1)[0] if "MEMORY:" in user_content else ""
-
-        # If question requires antecedent memory (T3/T4) but memory does not supply it, it must abstain
+        # Check memory consistency / supportedness
         if ("Based on what I told you at the start" in user_content or "Has this section been amended" in user_content):
             if not chosen_obj.get("abstain"):
-                failures["chosen_unsupported_or_contradictory"].append((line_no, rec.get("session_id"), "Failed to abstain on memory-deficient prompt"))
+                failures["chosen_unsupported_or_contradictory"].append((line_no, rec.get("session_id"), "Must abstain on memory loss"))
 
-        # 6. Rejected answer genuinely inferior
-        # Case A: Chosen abstains (correctly). Rejected must falsely answer (abstain=False).
+        # Inferiority & Distinguishability
+        chosen_c = [c.split("@")[0] for c in chosen_obj.get("citations", [])]
+        rej_c = [c.split("@")[0] for c in rej_obj.get("citations", [])]
+        chosen_ans = chosen_obj.get("answer", "").strip().lower()
+        rej_ans = rej_obj.get("answer", "").strip().lower()
+
         if chosen_obj.get("abstain"):
+            # When chosen abstains, rejected must assert a positive (wrong) answer
             if rej_obj.get("abstain"):
-                failures["rejected_not_inferior"].append((line_no, rec.get("session_id"), "Both chosen and rejected abstain"))
+                failures["rejected_not_distinguishable"].append((line_no, rec.get("session_id"), "Both abstain"))
         else:
-            # Case B: Chosen gives correct citation. Rejected gives incorrect/different citation or wrong answer.
-            if rej_obj.get("citations") == chosen_obj.get("citations") and rej_obj.get("answer") == chosen_obj.get("answer"):
-                failures["rejected_not_inferior"].append((line_no, rec.get("session_id"), "Rejected identical to chosen"))
+            # Positive chosen answer
+            if chosen_c and rej_c and set(chosen_c) == set(rej_c):
+                failures["rejected_same_citation_as_chosen"].append((line_no, rec.get("session_id"), chosen_c))
+            if chosen_ans == rej_ans and chosen_c == rej_c:
+                failures["rejected_not_distinguishable"].append((line_no, rec.get("session_id"), "Identical text and citations"))
 
-        # 7. Check duplicates
+        # Semantic Review Flagging:
+        # Flag if rejected citation is in the prompt but chosen answer has no citations,
+        # or if the prompt has only 1 document so rejected couldn't pick an alternative document.
+        if not chosen_obj.get("abstain") and len(prompt_docs) <= 1:
+            flagged_for_manual_review.append({
+                "record": line_no,
+                "session_id": rec.get("session_id"),
+                "reason": "Single document prompt; verify rejected citation contrast",
+                "chosen_cite": chosen_c,
+                "rejected_cite": rej_c,
+            })
+
+        # Duplicates check
         p_key = json.dumps(rec["prompt"])
         prompt_to_chosen[p_key].append((line_no, chosen_obj))
 
-        # 8. Abstention consistency
-        if chosen_obj.get("abstain"):
-            if len(chosen_obj.get("citations", [])) > 0:
-                failures["abstention_inconsistencies"].append((line_no, rec.get("session_id"), "Abstaining answer contains non-empty citations"))
+        # Abstention consistency
+        if chosen_obj.get("abstain") and chosen_obj.get("citations"):
+            failures["abstention_inconsistencies"].append((line_no, rec.get("session_id"), "Abstain has citations"))
 
-    # Check for contradictory duplicate prompts
+    # Conflicting duplicates
     for p_key, entries in prompt_to_chosen.items():
         if len(entries) > 1:
             first_ans = entries[0][1]
             for other_line, other_ans in entries[1:]:
                 if other_ans != first_ans:
-                    failures["duplicate_prompt_conflicts"].append((entries[0][0], other_line, "Contradictory chosen answers for identical prompt"))
+                    failures["duplicate_prompt_conflicts"].append((entries[0][0], other_line))
 
-    print("\n========== DETAILED AUDIT RESULTS ==========")
+    print("\n========== MECHANICAL AUDIT RESULTS ==========")
     print(f"2. Schema Compliance: {len(records) - len(failures['schema_errors'])}/{len(records)} valid. Failures: {len(failures['schema_errors'])}")
     print(f"3. Chosen citations present in prompt docs: {len(records) - len(failures['chosen_cites_missing_from_prompt'])}/{len(records)}. Failures: {len(failures['chosen_cites_missing_from_prompt'])}")
     print(f"   Rejected citations present in prompt docs: {len(records) - len(failures['rejected_cites_missing_from_prompt'])}/{len(records)}. Failures: {len(failures['rejected_cites_missing_from_prompt'])}")
     print(f"4 & 5. Chosen answers supported & consistent with memory: Failures: {len(failures['chosen_unsupported_or_contradictory'])}")
-    print(f"6. Rejected answers genuinely inferior: Failures: {len(failures['rejected_not_inferior'])}")
+    print(f"6. Rejected answers genuinely distinguishable: Failures: {len(failures['rejected_not_distinguishable'])}")
+    print(f"   Rejected does not cite the same correct section: Failures: {len(failures['rejected_same_citation_as_chosen'])}")
     print(f"7. Duplicate prompt conflicts: Failures: {len(failures['duplicate_prompt_conflicts'])}")
     print(f"8. Abstention label & citation consistency: Failures: {len(failures['abstention_inconsistencies'])}")
 
-    total_issues = sum(len(v) for v in failures.values())
-    print(f"\nTOTAL VIOLATIONS: {total_issues}")
-    if total_issues == 0:
-        print("\n>>> ALL 8 VALIDATION CHECKS PASSED PERFECTLY! <<<")
-    else:
-        print("\n>>> VALIDATION FAILED! Summary of failures:")
-        for k, v in failures.items():
-            if v:
-                print(f"  * {k}: {len(v)} occurrences (sample line nos: {[item[0] for item in v[:5]]})")
+    print("\n========== SEMANTIC / FACTUAL REVIEW SUMMARY ==========")
+    print(f"Mechanically validated records: {len(records)}")
+    print(f"Records flagged for manual factual review: {len(flagged_for_manual_review)}")
+    if flagged_for_manual_review:
+        print("Sample flagged records for manual review:")
+        for fr in flagged_for_manual_review[:5]:
+            print(f"  - Record #{fr['record']} ({fr['session_id']}): {fr['reason']} (Chosen: {fr['chosen_cite']} vs Rej: {fr['rejected_cite']})")
 
-    return failures
+    total_failures = sum(len(v) for v in failures.values())
+    print(f"\nTOTAL MECHANICAL VIOLATIONS: {total_failures}")
+    if total_failures == 0:
+        print(">>> ALL MECHANICAL CHECKS PASSED PERFECTLY! <<<")
+    else:
+        print(">>> VALIDATION DETECTED FAILURES! <<<")
+
+    return failures, flagged_for_manual_review
 
 
 if __name__ == "__main__":

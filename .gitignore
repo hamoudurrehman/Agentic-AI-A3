@@ -28,3 +28,5 @@ cache/
 # Restricted data
 secret_test_questions*.jsonl
 raw_corpus/
+# Dataset remediation backups
+*.bak
