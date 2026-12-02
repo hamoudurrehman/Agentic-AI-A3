@@ -1,0 +1,6 @@
+group_id,config,memory,adapter,seed,split,session_id,turn,family,correct,cite_precision,cite_recall,abstain_expected,abstained,memory_recall,ungrounded_cites,parse_ok,tokens_in,tokens_out,latency_ms,mem_tokens,failure_code
+G30,M3+A2,M3,A2,13,example,EX-T1-0001,1,T1,0,1.0,1.0,0,1,,0,1,1122,100,18329,0,
+G30,M3+A2,M3,A2,13,example,EX-T2-0002,1,T2,0,1.0,1.0,0,1,,0,1,2218,47,11209,0,
+G30,M3+A2,M3,A2,13,example,EX-T3-0003,5,T3,0,1.0,1.0,0,1,0,0,1,688,217,36502,63,
+G30,M3+A2,M3,A2,13,example,EX-T4-0004,5,T4,0,1.0,1.0,0,1,0,0,1,1144,94,16828,207,
+G30,M3+A2,M3,A2,13,example,EX-T5-0005,1,T5,1,,,1,1,,0,1,1139,55,10476,0,

@@ -1,0 +1,114 @@
+% =====================================================================
+% QanoonArena - AI-4016 Assignment 3 - Step 6 paper section (Group G30)
+% =====================================================================
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+
+\newcommand{\groupid}{G30}
+\newcommand{\memtype}{M3 (Timeline Graph Memory)}
+\newcommand{\traintype}{A2 (QLoRA SFT + DPO)}
+\newcommand{\members}{Hamoud Ur Rehman (i23-0607), Muhammad Abdullah (i23-0521), Abdullah Razzaq (i23-0057)}
+
+\title{QanoonArena: \memtype{} with \traintype{}\\[2pt]\large Group \groupid{}}
+\author{\members}
+\date{AI-4016 Agentic AI, Fall 2026, FAST-NUCES Islamabad}
+
+\begin{document}
+\maketitle
+
+\section{Method}
+\label{sec:\groupid-method}
+
+\subsection{Memory}
+We implemented \texttt{TemporalGraphMemory} (\texttt{M3}) in \texttt{agent/memory/m3\_temporal.py} using a per-session directed graph (\texttt{networkx.DiGraph}) with five node types (\texttt{matter}, \texttt{date}, \texttt{law}, \texttt{amendment}, \texttt{party}) and three directed edge relations: \texttt{occurred\_on}, \texttt{concerns}, and \texttt{amended\_by}.
+\textbf{Write policy:} After each turn, \texttt{write()} extracts normalized calendar dates (ISO \texttt{YYYY-MM-DD} and standalone years), legal matter phrases, party roles, and statutory references (matched to corpus IDs such as \texttt{PPC-182} or \texttt{TPA-72}), and automatically links statutory nodes to official amendment notes and years from \texttt{Corpus.meta["amended\_by"]}. Explicit user corrections (e.g., ``sorry'', ``not [X], it was [Y]'') prune stale \texttt{occurred\_on} edges and attach the updated date node with \texttt{corrected=True}. Raw retrieved chunks and conversational filler are never written to memory.
+\textbf{Read policy:} Before retrieval, \texttt{read()} serializes active matters with occurrence dates, parties, subject laws, and chronologically sorted amendment histories within the 768-token budget using \texttt{fit\_to\_budget} (newest/most critical facts retained) and emits Act, section, and matter terms in \texttt{MemoryRead.retrieval\_hint} so BM25 retrieves the right statute on short follow-up turns.
+
+\subsection{Training}
+Starting from \texttt{build\_sft\_data.py} on \texttt{train.jsonl} (1,851 examples), an audit (\texttt{FINAL\_DATASET\_AUDIT.md}) uncovered sliding-window antecedent loss in T3/T4, truncated T1 extracts, 48 duplicate prompt groups (432 rows), and ungrounded T2 excerpt claims. We remediated both datasets to 1,467 grounded, deduplicated records (\texttt{data\_sft\_fixed.jsonl}, \texttt{data\_dpo\_fixed.jsonl}), passing \texttt{harness.leakage\_check} with zero evaluation overlap. Using \texttt{config.yaml} controls on \texttt{Qwen/Qwen3-4B-Instruct-2507} (4-bit NF4, max length 2048), we trained QLoRA SFT for 2 epochs (184 steps, $r=16$, $\alpha=32$, dropout $0.05$, $\text{lr}=2\times10^{-4}$, effective batch size 8; loss $0.6065 \to 0.0110$ in 5,677.8\,s), followed by 1 epoch of DPO (158 steps, $\beta=0.1$, $\text{lr}=5\times10^{-5}$; reward margin $2.67 \to 16.78$ in 10,418.2\,s; 4.47 GPU-hours total). DPO rejected answers cite alternative prompt documents when multiple documents exist, falsely abstain on single-document prompts, or assert ungrounded claims when chosen abstains. Adapter weights (\texttt{adapters/a2}, hash \texttt{88a214c99436}) are hosted at \url{https://huggingface.co/MAbdullah542005/qanoon-ckpt}.
+
+\subsection{Citation monitor}
+In \texttt{agent/cite\_check.py}, we implemented a deterministic \texttt{drop} policy: a citation $c$ is kept iff \texttt{corpus.exists(c)} and either $c \in \text{allowed\_ids}$ or its base ID is in $\text{allowed\_base}$. Any ungrounded citation is stripped while preserving all valid citations and leaving \texttt{abstain} untouched to prevent unnecessary refusals.
+
+\section{Results}
+\label{sec:\groupid-results}
+
+Due to Kaggle T4 latency ($19.68\text{\,s/turn}$ in our pilot, projecting $>5$\,h per full 371-session run), official \texttt{hf} evaluation was completed with seed 13 on a 40-session stratified T1--T5 subset (\texttt{test\_stratified}, 71 turns: 12 T1, 12 T2, 3 T3, 3 T4, 10 T5; no gold labels) plus the 5-session scored \texttt{example} split (\texttt{M3+A2}: score 47.00, accuracy 0.200, citation F1 1.000, abstain F1 0.333, memory recall 0.000, 1364.8 tokens/turn). Mock smoke baselines (\texttt{smoke}, 30 turns) scored 31.58 (\texttt{M0+A0}) vs.\ 53.67 (\texttt{M3+A0}). Full 3-seed \texttt{dev} sweeps and a standalone \texttt{M3} budget ablation were not completed under \texttt{hf} (logged in \texttt{DEVIATIONS.md}).
+
+\begin{table}[h]
+\centering\small
+\caption{Four versions of Group G30 on \texttt{test\_stratified} (\texttt{hf} backend, seed 13, 71 turns) and \texttt{example}.}
+\label{tab:\groupid-main}
+\begin{tabular}{lcccccr}
+\toprule
+Version & Tokens/turn & Mem.\ tokens & Abstain rate & Parse OK & Ungrounded dropped & Wall time (s) \\
+\midrule
+M0+A0 & 1874.5 & 93.9 & 26/71 (36.6\%) & 71/71 (100\%) & 3 (3 turns) & 892.1 \\
+M3+A0 & 1643.5 & 34.5 & 27/71 (38.0\%) & 71/71 (100\%) & 2 (2 turns) & 797.0 \\
+M0+A2 & 1886.1 & 84.7 & 69/71 (97.2\%) & 63/71 (88.7\%) & 0 (0 turns) & 1584.3 \\
+M3+A2 & 1743.6 & 19.4 & 69/71 (97.2\%) & 63/71 (88.7\%) & 0 (0 turns) & 1641.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Observed Effects.} On \texttt{test\_stratified} (\texttt{hf}), \texttt{M3} reduced prompt+completion cost by $-231.0$ tokens/turn ($-12.3\%$) on \texttt{A0} and $-142.5$ tokens/turn ($-7.6\%$) on \texttt{A2}, and cut \texttt{A0} wall time by $10.7\%$. Training \texttt{A2} eliminated ungrounded citations completely ($0$ vs.\ $3$ in \texttt{M0+A0} and $2$ in \texttt{M3+A0}), but introduced an extreme abstention bias ($97.2\%$ \texttt{abstain=true}) and 8 JSON truncations per configuration ($p95$ latency $63.7$\,s vs.\ $23.6$\,s for \texttt{M3+A0}).
+
+\begin{table}[h]
+\centering\small
+\caption{Latency and training cost of each version (\texttt{test\_stratified}, seed 13, \texttt{hf}).}
+\label{tab:\groupid-cost}
+\begin{tabular}{lccc}
+\toprule
+Version & Latency p50 (ms) & Latency p95 (ms) & Training GPU-hours \\
+\midrule
+M0+A0 & 10872 & 24455 & 0 \\
+M3+A0 & 10275 & 23602 & 0 \\
+M0+A2 & 17520 & 63635 & 4.47 \\
+M3+A2 & 17243 & 63774 & 4.47 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Analysis}
+\label{sec:\groupid-analysis}
+
+\begin{table}[h]
+\centering\small
+\caption{Labelled failures across 60 turns in \texttt{ERRORS.csv} (codes E1--E8 from \texttt{hf} runs).}
+\label{tab:\groupid-errors}
+\begin{tabular}{lcccccccc}
+\toprule
+Version & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8 \\
+\midrule
+M0+A0 (11) & 2 & 0 & 5 & 0 & 3 & 1 & 0 & 0 \\
+M3+A0 (7) & 2 & 0 & 1 & 0 & 2 & 2 & 0 & 0 \\
+M0+A2 (20) & 0 & 0 & 5 & 0 & 0 & 0 & 7 & 8 \\
+M3+A2 (22) & 0 & 0 & 2 & 0 & 0 & 0 & 12 & 8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Memory \texttt{M3} cut context-forgetting errors (\texttt{E3}) from 5 to 1 on \texttt{A0} and from 5 to 2 on \texttt{A2}. However, because our remediated SFT/DPO dataset converted T3/T4 memory-loss turns and 64 T2 turns into abstentions (26.4\% of training data) and used false abstentions as DPO negatives only on single-doc prompts, \texttt{A2} over-learned \texttt{abstain=true} (\texttt{E7}: 19 labelled failures) even when quoting the exact answer.
+
+\paragraph{Success Trace (\texttt{TST-S-0081}, \texttt{M3+A0}, T4).} Turn 1 mentioned \textit{section 182 PPC} and \textit{neighbour}; \texttt{memory\_write} stored \texttt{party:neighbour} and \texttt{law:PPC-182} with 2 amendment nodes. At Turn 5 (``Has the provision I am reading been amended?''), \texttt{memory\_read} returned \textit{``Subject Law: Pakistan Penal Code, 1860 Section 182 (PPC-182); Most recent change in 2017''} (\texttt{mem\_tokens=156}) with \texttt{retrieval\_hint="Pakistan Penal Code, 1860 Section 182 PPC-182"}. BM25 retrieved \texttt{PPC-182}, and \texttt{M3+A0} answered: \textit{``Act No. IV of 2017, section 2''} (\texttt{citations=["PPC-182"]}, \texttt{abstain=false}). In contrast, \texttt{M0+A0} lost Turn 1, retrieved \texttt{SHC-107060}, and hallucinated a 1940 Transfer of Property Act amendment (\texttt{E3}).
+
+\paragraph{Failure Trace (\texttt{EX-T3-0003} Turn 5, \texttt{M3+A2}, T3).} \texttt{M3} \texttt{memory\_read} supplied \textit{``Case fact (Turn 1): care to be taken by bailee [Date: 4 March 2025]''} (\texttt{mem\_tokens=63}), BM25 retrieved \texttt{CA-151}, and \texttt{M3+A2} explicitly identified Section 151 Contract Act with \texttt{citations=["CA-151"]}—yet emitted \texttt{abstain=true} (\texttt{E7}, latency 36,502\,ms), scoring 0 on \texttt{correct} and \texttt{memory\_recall}.
+
+\section{Limitations and ethics}
+This prototype is strictly for academic research (AI-4016), not legal advice. Two limitations must be noted: (1) regex extraction in \texttt{M3} missed informal T3 phrasing (e.g., ``cancel this and take my laptop back'' in \texttt{TST-S-0139}); (2) \texttt{A2} frequently emits valid statutory answers alongside \texttt{abstain=true} or hits \texttt{max\_new\_tokens=384} (\texttt{E8}), which a lay user could misread. Full 3-seed \texttt{dev}/\texttt{test} runs and an \texttt{M3} budget ablation remain incomplete under \texttt{hf} (all deviations logged in \texttt{DEVIATIONS.md}).
+
+\section*{Contributions}
+\begin{itemize}[leftmargin=*,nosep]
+\item Hamoud Ur Rehman (i23-0607): Built \texttt{M3} temporal graph memory, citation monitor (\texttt{cite\_check.py}), dataset remediation/validation pipeline, Kaggle evaluation execution, and report synthesis.
+\item Muhammad Abdullah (i23-0521): Executed QLoRA SFT and DPO training on \texttt{Qwen3-4B-Instruct-2507}, published \texttt{MAbdullah542005/qanoon-ckpt}, and assisted with Step 1 question authoring/review.
+\item Abdullah Razzaq (i23-0057): Authored and reviewed Step 1 test/peer-review datasets, prepared stratified T1--T5 evaluation split, and verified trace exports and error labeling.
+\end{itemize}
+
+\end{document}

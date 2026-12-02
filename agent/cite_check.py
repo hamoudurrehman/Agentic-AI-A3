@@ -3,23 +3,48 @@
 The agent calls check() in the cite_check node, after generation and before memory_write.
 `allowed_ids` holds every document id the bot saw this turn (retrieved + memory).
 
-Baseline behaviour: pass the answer through unchanged and only report flags.
-Your task: decide what to do with ungrounded citations (flag only, drop them, or block
-the answer and abstain), implement it here, and state your choice in your report.
-The flags you return are written to the cite_check span of every trace.
+Policy ("drop"):
+  - A citation is grounded iff (1) it exists in `corpus` AND (2) either the exact ID
+    is in `allowed_ids` or its version-free base ID (before '@') is in `allowed_base`.
+  - Any ungrounded citation is dropped from `answer.citations` while keeping all valid
+    citations intact and leaving `answer.answer` / `answer.abstain` unchanged so we never
+    cause unnecessary abstentions.
+  - All flags are written to the `cite_check` trace span.
 """
 from __future__ import annotations
+
+from dataclasses import replace
 
 
 def check(answer, allowed_ids: set[str], corpus) -> tuple[object, dict]:
     allowed_base = {a.split("@")[0] for a in allowed_ids}
-    ungrounded = [
-        c for c in answer.citations
-        if c not in allowed_ids and c.split("@")[0] not in allowed_base
-    ]
+    ungrounded: list[str] = []
+    kept: list[str] = []
+    seen_kept: set[str] = set()
+
+    for c in answer.citations:
+        base_c = c.split("@")[0]
+        in_corpus = corpus.exists(c) if corpus is not None else True
+        in_allowed = (c in allowed_ids) or (base_c in allowed_base)
+        if in_corpus and in_allowed:
+            if c not in seen_kept:
+                seen_kept.add(c)
+                kept.append(c)
+        else:
+            ungrounded.append(c)
+
+    if ungrounded:
+        updated_answer = replace(answer, citations=kept)
+        action = "dropped"
+    else:
+        updated_answer = answer
+        action = "none"
+
     flags = {
         "ungrounded": ungrounded,
         "n_ungrounded": len(ungrounded),
-        "action": "none",  # TODO (Step 4): change to "flagged", "dropped" or "blocked" when you implement a policy
+        "kept": kept,
+        "policy": "drop",
+        "action": action,
     }
-    return answer, flags
+    return updated_answer, flags

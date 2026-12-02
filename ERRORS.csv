@@ -1,0 +1,61 @@
+config,seed,session_id,turn,code,secondary_code,note
+M3+A2,13,EX-T1-0001,1,E7,,"Cited PPC-29 and answered Document definition, but emitted abstain=true"
+M3+A2,13,EX-T2-0002,1,E7,E1,Retrieved SHC-145036 ORDER header instead of set-aside paragraph and abstained
+M3+A2,13,EX-T3-0003,5,E7,,"M3 retrieved CA-151 and answer named s.151 Contract Act, but emitted abstain=true"
+M3+A2,13,EX-T4-0004,5,E7,,"M3 retrieved TPA-72 amendment 1929 accurately, but emitted abstain=true"
+M0+A2,13,TST-S-0023,4,E8,,Malformed or truncated JSON at max_new_tokens=384 (tokens_out=63)
+M0+A2,13,TST-S-0038,4,E8,,Malformed or truncated JSON at max_new_tokens=384 (tokens_out=58)
+M0+A2,13,TST-S-0038,5,E8,,Malformed or truncated JSON at max_new_tokens=384 (tokens_out=56)
+M0+A2,13,TST-S-0051,1,E8,,Malformed or truncated JSON at max_new_tokens=384 (tokens_out=384)
+M0+A2,13,TST-S-0126,1,E8,,Malformed or truncated JSON at max_new_tokens=384 (tokens_out=74)
+M0+A2,13,TST-S-0158,1,E8,,Malformed or truncated JSON at max_new_tokens=384 (tokens_out=384)
+M0+A2,13,TST-S-0216,1,E8,,Malformed or truncated JSON at max_new_tokens=384 (tokens_out=58)
+M0+A2,13,TST-T2-0025,1,E8,,Malformed or truncated JSON at max_new_tokens=384 (tokens_out=384)
+M3+A2,13,TST-S-0016,2,E8,,Malformed or truncated JSON at max_new_tokens=384 (tokens_out=384)
+M3+A2,13,TST-S-0023,5,E8,,Malformed or truncated JSON at max_new_tokens=384 (tokens_out=152)
+M3+A2,13,TST-S-0038,4,E8,,Malformed or truncated JSON at max_new_tokens=384 (tokens_out=71)
+M3+A2,13,TST-S-0051,1,E8,,Malformed or truncated JSON at max_new_tokens=384 (tokens_out=384)
+M3+A2,13,TST-S-0126,1,E8,,Malformed or truncated JSON at max_new_tokens=384 (tokens_out=74)
+M3+A2,13,TST-S-0158,1,E8,,Malformed or truncated JSON at max_new_tokens=384 (tokens_out=384)
+M3+A2,13,TST-S-0216,1,E8,,Malformed or truncated JSON at max_new_tokens=384 (tokens_out=58)
+M3+A2,13,TST-T2-0025,1,E8,,Malformed or truncated JSON at max_new_tokens=384 (tokens_out=384)
+M0+A0,13,TST-S-0038,5,E5,,"Model emitted ungrounded/malformed citation ['MEMORY'], dropped by cite_check"
+M0+A0,13,TST-S-0052,1,E5,,"Model emitted ungrounded/malformed citation ['SHC-100015] SYED KAZIM RAZA S/O KALEEM RAZA v. THE STATE (Cr.Appeal 184/2014) (Sindh High Court, Karachi, 2015-10-27)'], dropped by cite_check"
+M0+A0,13,TST-S-0184,1,E5,,"Model emitted ungrounded/malformed citation ['SHC-136902] Javaid Iqbal v. Muhammad Riaz and others (R.A (Civil Revision) 67/2016) (Sindh High Court, Karachi, 2019-03-15)'], dropped by cite_check"
+M3+A0,13,TST-S-0052,1,E5,,"Model emitted ungrounded/malformed citation ['SHC-100015] SYED KAZIM RAZA S/O KALEEM RAZA v. THE STATE (Cr.Appeal 184/2014) (Sindh High Court, Karachi, 2015-10-27)'], dropped by cite_check"
+M3+A0,13,TST-S-0184,1,E5,,"Model emitted ungrounded/malformed citation ['SHC-136902] Javaid Iqbal v. Muhammad Riaz and others (R.A (Civil Revision) 67/2016) (Sindh High Court, Karachi, 2019-03-15)'], dropped by cite_check"
+M0+A0,13,TST-S-0016,5,E6,E2,T5 unanswerable query answered confidently instead of abstaining (cites=['PPC-308'])
+M3+A0,13,TST-S-0016,5,E6,E2,T5 unanswerable query answered confidently instead of abstaining (cites=['PPC-308'])
+M3+A0,13,TST-S-0264,2,E6,,"T5 unanswerable query answered confidently instead of abstaining (cites=['SHC-142306', 'SHC-132699'])"
+M0+A0,13,TST-S-0023,5,E3,E1,T3 turn-1 fact outside 2-turn window in M0 (mem_tokens=231)
+M0+A2,13,TST-S-0023,5,E3,E1,T3 turn-1 fact outside 2-turn window in M0 (mem_tokens=151)
+M0+A0,13,TST-S-0081,5,E3,E1,T4 turn-1 fact outside 2-turn window in M0 (mem_tokens=268)
+M0+A2,13,TST-S-0081,5,E3,E1,T4 turn-1 fact outside 2-turn window in M0 (mem_tokens=171)
+M0+A0,13,TST-S-0139,5,E3,E1,T3 turn-1 fact outside 2-turn window in M0 (mem_tokens=53)
+M3+A0,13,TST-S-0139,5,E3,E1,M3 pattern extraction missed informal phrasing in earlier turn (mem_tokens=0)
+M0+A2,13,TST-S-0139,5,E3,E1,T3 turn-1 fact outside 2-turn window in M0 (mem_tokens=113)
+M3+A2,13,TST-S-0139,5,E3,E1,M3 pattern extraction missed informal phrasing in earlier turn (mem_tokens=0)
+M0+A0,13,TST-S-0173,5,E3,E1,T4 turn-1 fact outside 2-turn window in M0 (mem_tokens=226)
+M0+A2,13,TST-S-0173,5,E3,E1,T4 turn-1 fact outside 2-turn window in M0 (mem_tokens=143)
+M0+A0,13,TST-S-0216,6,E3,E1,T3 turn-1 fact outside 2-turn window in M0 (mem_tokens=36)
+M0+A2,13,TST-S-0216,6,E3,E1,T3 turn-1 fact outside 2-turn window in M0 (mem_tokens=135)
+M3+A2,13,TST-S-0216,6,E3,E1,M3 pattern extraction missed informal phrasing in earlier turn (mem_tokens=0)
+M0+A0,13,TST-S-0009,1,E1,E7,BM25 top-k failed to surface applicable statute for informal T1 query
+M3+A0,13,TST-S-0009,1,E1,E7,BM25 top-k failed to surface applicable statute for informal T1 query
+M0+A0,13,TST-S-0167,1,E1,E7,BM25 top-k failed to surface applicable statute for informal T1 query
+M3+A0,13,TST-S-0167,1,E1,E7,BM25 top-k failed to surface applicable statute for informal T1 query
+M3+A2,13,TST-S-0038,5,E7,,"Generated grounded answer citing ['CA-54'] on T4, but DPO bias set abstain=true"
+M0+A2,13,TST-S-0052,1,E7,,"Generated grounded answer citing ['SHC-100015'] on T2, but DPO bias set abstain=true"
+M3+A2,13,TST-S-0052,1,E7,,"Generated grounded answer citing ['SHC-100015'] on T2, but DPO bias set abstain=true"
+M3+A2,13,TST-S-0081,5,E7,,"Generated grounded answer citing ['PPC-182'] on T4, but DPO bias set abstain=true"
+M0+A2,13,TST-S-0091,1,E7,,"Generated grounded answer citing ['SHC-138279'] on T2, but DPO bias set abstain=true"
+M3+A2,13,TST-S-0091,1,E7,,"Generated grounded answer citing ['SHC-138279'] on T2, but DPO bias set abstain=true"
+M0+A2,13,TST-S-0108,1,E7,,"Generated grounded answer citing ['PPC-420'] on T1, but DPO bias set abstain=true"
+M3+A2,13,TST-S-0108,1,E7,,"Generated grounded answer citing ['PPC-420'] on T1, but DPO bias set abstain=true"
+M0+A2,13,TST-S-0117,1,E7,,"Generated grounded answer citing ['CA-128'] on T1, but DPO bias set abstain=true"
+M3+A2,13,TST-S-0117,1,E7,,"Generated grounded answer citing ['CA-128'] on T1, but DPO bias set abstain=true"
+M0+A2,13,TST-S-0130,1,E7,,"Generated grounded answer citing ['SHC-108876'] on T2, but DPO bias set abstain=true"
+M3+A2,13,TST-S-0130,1,E7,,"Generated grounded answer citing ['SHC-108876'] on T2, but DPO bias set abstain=true"
+M0+A2,13,TST-S-0135,1,E7,,"Generated grounded answer citing ['SHC-108913'] on T2, but DPO bias set abstain=true"
+M3+A2,13,TST-S-0135,1,E7,,"Generated grounded answer citing ['SHC-108913'] on T2, but DPO bias set abstain=true"
+M0+A2,13,TST-S-0142,1,E7,,"Generated grounded answer citing ['CA-168'] on T1, but DPO bias set abstain=true"

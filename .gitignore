@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 .venv/
+.venv312/
 venv/
 
 # Environment variables and secrets
@@ -30,3 +31,4 @@ secret_test_questions*.jsonl
 raw_corpus/
 # Dataset remediation backups
 *.bak
+archive_partial_traces/

@@ -1,0 +1,19 @@
+{
+  "run_id": "G30_M3+A2_test_stratified_s13_20261202-155112",
+  "group_id": "G30",
+  "config": "M3+A2",
+  "memory": "M3",
+  "adapter": "A2",
+  "seed": 13,
+  "split": "test_stratified",
+  "config_hash": "f1c935f7080e",
+  "adapter_hash": "88a214c99436",
+  "backend": "hf",
+  "prompt_hash": "20043fdea53f",
+  "corpus_hash": "6e449a2a1669",
+  "n_sessions": 40,
+  "wall_clock_s": 1641.7,
+  "python": "3.13.16",
+  "summary": {},
+  "warning": ""
+}

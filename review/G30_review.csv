@@ -1,0 +1,11 @@
+session_id,decision,reason
+G16-T1-01,accept,"The answer accurately explains the surety's rights after payment or performance. The quoted Section 140 text directly supports the answer and the CA-140 citation is appropriate."
+G16-T1-02,accept,"The punishment stated matches Section 125 PPC, including life imprisonment, imprisonment up to seven years, and a fine. The evidence directly supports the answer."
+G16-T2-01,accept,"The answer correctly identifies Section 320 PPC as the provision under which the appellant was convicted. The cited judgment quote directly confirms this."
+G16-T2-02,accept,"The answer accurately distinguishes the 17 shops and Flats 1 and 4 from disputed Flat 2. All three evidence quotes support the ownership claim and the court's conclusion."
+G16-T3-01,accept,"The answer correctly identifies Section 11 of the Contract Act and its three competency requirements. The initial age-related fact is recalled after intervening turns, so this genuinely tests memory."
+G16-T3-02,accept,"The answer correctly identifies Section 126 and explains the roles of surety, principal debtor, and creditor. The initial guarantee arrangement is needed to answer the final question, making this a valid memory test."
+G16-T4-01,accept,"The answer correctly identifies the Law Reforms Ordinance, 1972 (12 of 1972), and the substitution of imprisonment for life for transportation for life. The amendment note supports both claims, and the section must be recalled from the first turn."
+G16-T4-02,accept,"The answer correctly distinguishes Ordinance 21 of 1960 from its stated effective date of 14 October 1955. The quoted amendment note supports the instrument, replacement wording, and effective date."
+G16-T5-01,accept,"The supplied corpus does not establish current Pakistan Army recruitment eligibility requirements. Abstention without unsupported claims or citations is appropriate."
+G16-T5-02,accept,"The supplied documents cannot verify the historical vehicle transfer, current Excise registration record, or ownership of this particular car. Abstention is appropriate."
